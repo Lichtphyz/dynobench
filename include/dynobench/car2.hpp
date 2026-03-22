@@ -57,18 +57,15 @@ struct Model_car2 : Model_robot {
 
   virtual void write_params(std::ostream &out) override { params.write(out); }
 
-  virtual void sample_uniform(Eigen::Ref<Eigen::VectorXd> x) override {
-    (void)x;
+  virtual void sample_uniform(Eigen::Ref<Eigen::VectorXd> x) override;
 
-    ERROR_WITH_INFO("not implemented");
-  };
-
-  virtual int number_of_r_dofs() override { NOT_IMPLEMENTED; }
-  virtual int number_of_so2() override { NOT_IMPLEMENTED; }
+  virtual int number_of_r_dofs() override { return 2; }
+  virtual int number_of_so2() override { return 1; }
+  virtual int number_of_robot() override { return 1; }
   virtual void indices_of_so2(int &k, std::vector<size_t> &vect) override {
-    NOT_IMPLEMENTED
+    vect.push_back(k + 2);
+    k += 3;
   }
-  virtual int number_of_robot() override { NOT_IMPLEMENTED; }
   virtual void calcV(Eigen::Ref<Eigen::VectorXd> f,
                      const Eigen::Ref<const Eigen::VectorXd> &x,
                      const Eigen::Ref<const Eigen::VectorXd> &u) override;
@@ -84,41 +81,37 @@ struct Model_car2 : Model_robot {
   virtual void interpolate(Eigen::Ref<Eigen::VectorXd> xt,
                            const Eigen::Ref<const Eigen::VectorXd> &from,
                            const Eigen::Ref<const Eigen::VectorXd> &to,
-                           double dt) override {
+                           double dt) override;
 
-    (void)xt;
-    (void)from;
-    (void)to;
-    (void)dt;
-    ERROR_WITH_INFO("not implemented");
+  virtual double lower_bound_time(
+      const Eigen::Ref<const Eigen::VectorXd> &x,
+      const Eigen::Ref<const Eigen::VectorXd> &y) override;
+
+  virtual double lower_bound_time_vel(
+      const Eigen::Ref<const Eigen::VectorXd> &x,
+      const Eigen::Ref<const Eigen::VectorXd> &y) override {
+    (void)x; (void)y; return 0;
   }
 
-  virtual double
-  lower_bound_time(const Eigen::Ref<const Eigen::VectorXd> &x,
-                   const Eigen::Ref<const Eigen::VectorXd> &y) override {
-    (void)x;
-    (void)y;
-
-    ERROR_WITH_INFO("not implemented");
+  virtual double lower_bound_time_pr(
+      const Eigen::Ref<const Eigen::VectorXd> &x,
+      const Eigen::Ref<const Eigen::VectorXd> &y) override {
+    (void)x; (void)y; return 0;
   }
 
-  virtual double
-  lower_bound_time_vel(const Eigen::Ref<const Eigen::VectorXd> &x,
-                       const Eigen::Ref<const Eigen::VectorXd> &y) override {
+  virtual void transformation_collision_geometries(
+      const Eigen::Ref<const Eigen::VectorXd> &x,
+      std::vector<Transform3d> &ts) override;
 
-    (void)x;
-    (void)y;
-    NOT_IMPLEMENTED;
-  }
+  virtual void regularization_cost(
+      Eigen::Ref<Eigen::VectorXd> r,
+      const Eigen::Ref<const Eigen::VectorXd> &x,
+      const Eigen::Ref<const Eigen::VectorXd> &u) override;
 
-  virtual double
-  lower_bound_time_pr(const Eigen::Ref<const Eigen::VectorXd> &x,
-                      const Eigen::Ref<const Eigen::VectorXd> &y) override {
-
-    (void)x;
-    (void)y;
-    NOT_IMPLEMENTED;
-  }
+  virtual void regularization_cost_diff(
+      Eigen::Ref<Eigen::MatrixXd> Jx, Eigen::Ref<Eigen::MatrixXd> Ju,
+      const Eigen::Ref<const Eigen::VectorXd> &x,
+      const Eigen::Ref<const Eigen::VectorXd> &u) override;
 };
 
 } // namespace dynobench

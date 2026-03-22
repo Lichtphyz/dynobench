@@ -27,6 +27,7 @@
 
 #include "dynobench/acrobot.hpp"
 #include "dynobench/car.hpp"
+#include "dynobench/car0.hpp"
 #include "dynobench/car2.hpp"
 #include "dynobench/integrator1_2d.hpp"
 #include "dynobench/integrator2_2d.hpp"
@@ -73,6 +74,8 @@ std::unique_ptr<Model_robot> robot_factory(const char *file,
     return std::make_unique<Model_acrobot>(file, p_lb, p_ub);
   } else if (dynamics == "car_with_trailers") {
     return std::make_unique<Model_car_with_trailers>(file, p_lb, p_ub);
+  } else if (dynamics == "car_no_trailer") {
+    return std::make_unique<Model_car0>(file, p_lb, p_ub);
   } else if (dynamics == "car2") {
     return std::make_unique<Model_car2>(file, p_lb, p_ub);
   } else if (dynamics == "quad2dpole") {

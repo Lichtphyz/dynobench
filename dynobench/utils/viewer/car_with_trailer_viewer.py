@@ -28,57 +28,56 @@ class Robot:
         ax.add_patch(self.tri)
         self.point = ax.plot([X[0]], [X[1]], ".", alpha=alpha, color=color, **kwargs)
 
-        link1 = self.get_trailer_center(X)
-        # self.tri2 = viewer_utils.draw_tri(
-        #     ax, [link1[0], link1[1], X[3]], l=.2, add_90=False)
-        self.point2 = ax.plot(
-            [link1[0]], [link1[1]], "*", alpha=alpha, color=color, **kwargs
-        )
+        if len(X) > 3:
+            link1 = self.get_trailer_center(X)
+            self.point2 = ax.plot(
+                [link1[0]], [link1[1]], "*", alpha=alpha, color=color, **kwargs
+            )
 
     def draw(self, ax, state, **kwargs):
         """ """
         xy = state[0:2]
         theta0 = state[2]
-        theta1 = state[3]
         self.ax = ax
         self.patch1 = viewer_utils.draw_box_patch(
             ax, xy, self.size[0], theta0, **kwargs
         )
-        link1 = np.array([np.cos(theta1), np.sin(theta1)]) * self.hitch_length[0]
-        self.patch2 = viewer_utils.draw_box_patch(
-            ax, xy - link1, self.size[1], theta1, **kwargs
-        )
-
         self.o2 = viewer_utils.draw_box_patch_front(
             ax, xy, self.size, theta0, color="black"
         )
-
-        return [self.patch1, self.patch2, self.o2]
+        if len(state) > 3:
+            theta1 = state[3]
+            link1 = np.array([np.cos(theta1), np.sin(theta1)]) * self.hitch_length[0]
+            self.patch2 = viewer_utils.draw_box_patch(
+                ax, xy - link1, self.size[1], theta1, **kwargs
+            )
+            return [self.patch1, self.patch2, self.o2]
+        return [self.patch1, self.o2]
 
     def update(self, state):
         """ """
         pos0 = state[0:2]
         theta0 = state[2]
-        theta1 = state[3]
-        pos1 = pos0 - np.array([np.cos(theta1), np.sin(theta1)]) * self.hitch_length[0]
 
         xy = np.asarray(pos0) - np.asarray(self.size[0]) / 2
         self.patch1.set_xy(xy)
 
         t = matplotlib.transforms.Affine2D().rotate_around(pos0[0], pos0[1], theta0)
-
         self.patch1.set_transform(t + self.ax.transData)
 
-        xy = np.asarray(pos1) - np.asarray(self.size[1]) / 2
-        self.patch2.set_xy(xy)
-        t = matplotlib.transforms.Affine2D().rotate_around(pos1[0], pos1[1], theta1)
-        self.patch2.set_transform(t + self.ax.transData)
-
         p = 0.2 * np.array([np.cos(theta0), np.sin(theta0)])
-        print(p + xy)
         self.o2.center = (p + pos0).tolist()
 
-        return [self.patch1, self.patch2, self.o2]
+        if len(state) > 3:
+            theta1 = state[3]
+            pos1 = pos0 - np.array([np.cos(theta1), np.sin(theta1)]) * self.hitch_length[0]
+            xy = np.asarray(pos1) - np.asarray(self.size[1]) / 2
+            self.patch2.set_xy(xy)
+            t = matplotlib.transforms.Affine2D().rotate_around(pos1[0], pos1[1], theta1)
+            self.patch2.set_transform(t + self.ax.transData)
+            return [self.patch1, self.patch2, self.o2]
+
+        return [self.patch1, self.o2]
 
 
 class CarWithTrailerViewer(RobotViewer):

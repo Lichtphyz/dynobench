@@ -35,6 +35,7 @@ Model_car2::Model_car2(const Car2_params &params, const Eigen::VectorXd &p_lb,
   u_lb << -params.max_acc_abs, -params.max_steer_vel_abs;
   u_ub << params.max_acc_abs, params.max_steer_vel_abs;
   ref_dt = params.dt;
+  distance_weights = params.distance_weights;
 
   using V2d = Eigen::Vector2d;
 
@@ -69,13 +70,15 @@ double Model_car2::distance(const Eigen::Ref<const Eigen::VectorXd> &x,
 
   DYNO_CHECK_EQ(x.size(), 5, AT);
   DYNO_CHECK_EQ(y.size(), 5, AT);
-  DYNO_CHECK_LEQ(y(2), M_PI, AT);
-  DYNO_CHECK_GEQ(y(2), -M_PI, AT);
-  DYNO_CHECK_LEQ(x(2), M_PI, AT);
-  DYNO_CHECK_GEQ(x(2), -M_PI, AT);
+  double x2_norm = std::remainder(x(2), 2 * M_PI);
+  double y2_norm = std::remainder(y(2), 2 * M_PI);
+  DYNO_CHECK_LEQ(y2_norm, M_PI, AT);
+  DYNO_CHECK_GEQ(y2_norm, -M_PI, AT);
+  DYNO_CHECK_LEQ(x2_norm, M_PI, AT);
+  DYNO_CHECK_GEQ(x2_norm, -M_PI, AT);
   DYNO_CHECK_EQ(params.distance_weights.size(), 4, AT);
   double d = params.distance_weights(0) * (x.head<2>() - y.head<2>()).norm() +
-             params.distance_weights(1) * so2_distance(x(2), y(2)) +
+             params.distance_weights(1) * so2_distance(x2_norm, y2_norm) +
              params.distance_weights(2) * std::abs(x(3) - y(3)) +
              params.distance_weights(3) * std::abs(x(4) - y(4));
 
@@ -141,6 +144,56 @@ void Model_car2::calcDiffV(Eigen::Ref<Eigen::MatrixXd> Jv_x,
 
   Jv_u(3, 0) = 1.;
   Jv_u(4, 1) = 1.;
+}
+
+void Model_car2::sample_uniform(Eigen::Ref<Eigen::VectorXd> x) {
+  x = x_lb + (x_ub - x_lb).cwiseProduct(
+      0.5 * (Eigen::VectorXd::Random(nx) + Eigen::VectorXd::Ones(nx)));
+  x(2) = (M_PI * Eigen::Matrix<double, 1, 1>::Random())(0);
+}
+
+void Model_car2::interpolate(Eigen::Ref<Eigen::VectorXd> xt,
+                             const Eigen::Ref<const Eigen::VectorXd> &from,
+                             const Eigen::Ref<const Eigen::VectorXd> &to,
+                             double dt) {
+  assert(dt >= 0 && dt <= 1);
+  xt.head<2>() = from.head<2>() + dt * (to.head<2>() - from.head<2>());
+  so2_interpolation(xt(2), from(2), to(2), dt);
+  xt(3) = from(3) + dt * (to(3) - from(3));
+  xt(4) = from(4) + dt * (to(4) - from(4));
+}
+
+double Model_car2::lower_bound_time(
+    const Eigen::Ref<const Eigen::VectorXd> &x,
+    const Eigen::Ref<const Eigen::VectorXd> &y) {
+  return std::max({(x.head<2>() - y.head<2>()).norm() / params.max_vel,
+                   so2_distance(x(2), y(2)) / params.max_angular_vel,
+                   std::abs(x(3) - y(3)) / params.max_acc_abs});
+}
+
+void Model_car2::transformation_collision_geometries(
+    const Eigen::Ref<const Eigen::VectorXd> &x, std::vector<Transform3d> &ts) {
+  fcl::Transform3d result;
+  result = Eigen::Translation<double, 3>(fcl::Vector3d(x(0), x(1), 0));
+  result.rotate(Eigen::AngleAxisd(x(2), Eigen::Vector3d::UnitZ()));
+  ts.at(0) = result;
+}
+
+void Model_car2::regularization_cost(
+    Eigen::Ref<Eigen::VectorXd> r,
+    const Eigen::Ref<const Eigen::VectorXd> &x,
+    const Eigen::Ref<const Eigen::VectorXd> &u) {
+  (void)x;
+  DYNO_CHECK_EQ(r.size(), 2, "");
+  r = u;
+}
+
+void Model_car2::regularization_cost_diff(
+    Eigen::Ref<Eigen::MatrixXd> Jx, Eigen::Ref<Eigen::MatrixXd> Ju,
+    const Eigen::Ref<const Eigen::VectorXd> &x,
+    const Eigen::Ref<const Eigen::VectorXd> &u) {
+  (void)x; (void)u; (void)Jx;
+  Ju.diagonal().setOnes();
 }
 
 } // namespace dynobench

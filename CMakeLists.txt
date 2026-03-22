@@ -36,6 +36,7 @@ add_library(
   ./src/robot_models_base.cpp
   ./src/motions.cpp
   ./src/car.cpp
+  ./src/car0.cpp
   ./src/acrobot.cpp
   ./src/quadrotor.cpp
   ./src/unicycle1.cpp
